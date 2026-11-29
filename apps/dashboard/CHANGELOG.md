@@ -1,5 +1,11 @@
 # @anticapture/dashboard
 
+## 2.20.1
+
+### Patch Changes
+
+- [#2224](https://github.com/blockful/anticapture/pull/2224) [`98af218`](https://github.com/blockful/anticapture/commit/98af21814846616f9861935eae932dcef3c51f34) Thanks [@alextnetto](https://github.com/alextnetto)! - Stop the revenue page from scrolling past its end: the hidden status text of each linkable title is now anchored to the title instead of the page.
+
 ## 2.20.0
 
 ### Minor Changes
