@@ -58,7 +58,7 @@ const capitalize = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 
 // "Temp Check" and "Constitutional Amendment" are kinds of social proposal, and the
-// docs keep them in the title ("[EP 6.31] [Temp Check] ..."). Spelling variants
+// docs keep them in the title ("[6.31][Temp Check] ..."). Spelling variants
 // such as "EXECUTABLE PROPOSAL" become the plain type.
 const canonicalTag = (tag: string) => {
   const lower = tag.toLowerCase();
@@ -71,15 +71,22 @@ const canonicalTag = (tag: string) => {
 const tagType = (tag: string) =>
   tag.toLowerCase().startsWith("exec") ? "executable" : "social";
 
-const compose = (number: string | null, typeTag: string | null, name: string) =>
-  [number && `[EP ${number}]`, typeTag && `[${typeTag}]`, name]
-    .filter(Boolean)
-    .join(" ");
+// "[6.49][Executable] Name": the number and the type sit together, with no "EP",
+// since the type tag already says what kind of proposal it is.
+const compose = (
+  numbers: string | null,
+  typeTag: string | null,
+  name: string,
+) => {
+  const prefix = `${numbers ? `[${numbers}]` : ""}${typeTag ? `[${typeTag}]` : ""}`;
+  return [prefix, name].filter(Boolean).join(" ");
+};
 
 /**
- * Returns the title to display, in the ENS docs format "[EP 6.39] [Executable] Name".
+ * Returns the title to display as "[6.39][Executable] Name".
  *
- * - A vote listed in the ENS docs takes its EP number and type from the docs.
+ * - A vote listed in the ENS docs takes its EP number and type from the docs. A vote
+ *   that executed several EPs lists them all ("[1.4, 1.6][Executable]").
  * - An on-chain vote missing from the docs keeps the proposer's number and is always
  *   Executable, since on-chain proposals are executable by definition.
  * - A Snapshot vote missing from the docs keeps the proposer's number and tag: the
@@ -108,7 +115,7 @@ export const formatProposalTitle = ({
       parsed.typeTag && (!docs.type || tagType(parsed.typeTag) === docs.type)
         ? canonicalTag(parsed.typeTag)
         : docs.type && capitalize(docs.type);
-    return compose(docs.ep.join(" / "), tag, parsed.name);
+    return compose(docs.ep.join(", "), tag, parsed.name);
   }
 
   if (!isOffchain) return compose(parsed.number, "Executable", parsed.name);

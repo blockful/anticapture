@@ -16,7 +16,7 @@ describe("formatProposalTitle", () => {
           "45402179622316441394139979097514597399865468312011562941203078514615705423505",
           "[6.48][Executable] Renewal of the Security Council (Term 2)",
         ),
-      ).toBe("[EP 6.49] [Executable] Renewal of the Security Council (Term 2)");
+      ).toBe("[6.49][Executable] Renewal of the Security Council (Term 2)");
     });
 
     it("adds the type when the title has none", () => {
@@ -25,7 +25,7 @@ describe("formatProposalTitle", () => {
           "30153206728472299340257495645753485226870528642942223493225654414745632348879",
           "[EP 6.49] SPP3: Cohort Recommendation",
         ),
-      ).toBe("[EP 6.51] [Executable] SPP3: Cohort Recommendation");
+      ).toBe("[6.51][Executable] SPP3: Cohort Recommendation");
     });
 
     it("adds the number when the title has none", () => {
@@ -35,7 +35,7 @@ describe("formatProposalTitle", () => {
           "[Executable] Enable L2 Reverse Registrars and new .eth registrar controller",
         ),
       ).toBe(
-        "[EP 6.16] [Executable] Enable L2 Reverse Registrars and new .eth registrar controller",
+        "[6.16][Executable] Enable L2 Reverse Registrars and new .eth registrar controller",
       );
     });
 
@@ -45,7 +45,7 @@ describe("formatProposalTitle", () => {
           "0x3e7acd4a47b246382bf9a3aeb71d0fd1562d38dbb9f7b7760445cf9731229b9d",
           "[6.47] [Social] Election of the New ENS DAO Security Council",
         ),
-      ).toBe("[EP 6.50] [Social] Election of the New ENS DAO Security Council");
+      ).toBe("[6.50][Social] Election of the New ENS DAO Security Council");
     });
 
     it("reads the number after the type tag", () => {
@@ -54,7 +54,7 @@ describe("formatProposalTitle", () => {
           "0x1ab7ef84f6e904582d5b5b921944b5b1a8e36dbff1f1248fde87fef02b046816",
           "[Social] [EP2.2.5] Selection of an ENS endowment fund manager",
         ),
-      ).toBe("[EP 2.2.5] [Social] Selection of an ENS endowment fund manager");
+      ).toBe("[2.2.5][Social] Selection of an ENS endowment fund manager");
     });
 
     it("keeps a Temp Check tag, as the docs do", () => {
@@ -63,7 +63,7 @@ describe("formatProposalTitle", () => {
           "0xf0ad5ad5a1ee353a65424a83e74f2b8846b16885a4be99af26b5162bfa78c644",
           "[6.31] [Temp Check] Delegation Incentives Program",
         ),
-      ).toBe("[EP 6.31] [Temp Check] Delegation Incentives Program");
+      ).toBe("[6.31][Temp Check] Delegation Incentives Program");
     });
 
     it("ignores the duplicated 6.8 file in the docs", () => {
@@ -73,7 +73,7 @@ describe("formatProposalTitle", () => {
           "[EP6.7] [Executable] Revoke root controller role from legacy ENS multisig",
         ),
       ).toBe(
-        "[EP 6.9] [Executable] Revoke root controller role from legacy ENS multisig",
+        "[6.9][Executable] Revoke root controller role from legacy ENS multisig",
       );
     });
 
@@ -83,16 +83,16 @@ describe("formatProposalTitle", () => {
           "82659277767818009782194204088226418907972756681918239480374274857360772298879",
           "Execute EP8 and EP10",
         ),
-      ).toBe("[EP 1.4 / 1.6] [Executable] Execute EP8 and EP10");
+      ).toBe("[1.4, 1.6][Executable] Execute EP8 and EP10");
     });
 
-    it("keeps an already correct title as it is", () => {
+    it("rewrites the docs format without the EP and the space", () => {
       expect(
         onchain(
           "103727552069485114370289118760519929157657207659236887832122369454255184795333",
-          "[EP 6.39] [Executable] Treasury Flow Automation",
+          "[6.39][Executable] Treasury Flow Automation",
         ),
-      ).toBe("[EP 6.39] [Executable] Treasury Flow Automation");
+      ).toBe("[6.39][Executable] Treasury Flow Automation");
     });
   });
 
@@ -104,7 +104,7 @@ describe("formatProposalTitle", () => {
           "[7.2] [Social] Funding Request: ENS Meta-Governance Working Group Term 7 (Oct. Window)",
         ),
       ).toBe(
-        "[EP 7.2] [Executable] Funding Request: ENS Meta-Governance Working Group Term 7 (Oct. Window)",
+        "[7.2][Executable] Funding Request: ENS Meta-Governance Working Group Term 7 (Oct. Window)",
       );
     });
 
@@ -135,7 +135,7 @@ describe("formatProposalTitle", () => {
           "0x8b68ebc34b590488000bd5a73c7fe1e66e7d405ab26eda7c0c8191230363d4d0",
           "[EP7.2] [Executable] Q1 & Q2 2022 ENS Ecosystem WG Budget",
         ),
-      ).toBe("[EP 7.2] [Executable] Q1 & Q2 2022 ENS Ecosystem WG Budget");
+      ).toBe("[7.2][Executable] Q1 & Q2 2022 ENS Ecosystem WG Budget");
     });
 
     it("leaves a Snapshot vote with no prefix untouched", () => {
