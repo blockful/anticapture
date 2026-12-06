@@ -243,26 +243,28 @@ groups:
             the API warn logs for "after {{ $labels.upstream }} failure", and the key and rate
             limits.
 
-      # The revenue rows a DAO API serves were computed upstream more than 36h ago.
+      # The revenue rows a DAO API serves were computed upstream more than 9 days ago.
       # A frozen Dune result is a normal 200 and degrades nothing, so neither
       # HighErrorRate nor DegradedUpstreamData notices it: the queries are refreshed
-      # on Dune's side and nothing in Anticapture runs them. The gauge only has a
+      # on Dune's side and nothing in Anticapture runs them. They run every Monday,
+      # so served data is normally at most about 7d 6h old; 9d leaves room for a
+      # one-off 8-day gap, and one missed run (14d) crosses it. The gauge only has a
       # series for a query the process has fetched since it started; a query that
-      # never answered shows up in DegradedUpstreamData instead. 36h = 129600s.
+      # never answered shows up in DegradedUpstreamData instead. 9d = 777600s.
       - alert: RevenueDataStale
         expr: >
-          max by (job, query) (revenue_data_age_seconds{job=~"anticapture-.*-api"}) > 129600
+          max by (job, query) (revenue_data_age_seconds{job=~"anticapture-.*-api"}) > 777600
         for: 15m
         keep_firing_for: 15m
         labels:
           severity: warning
         annotations:
-          summary: "[WARNING] {{ $labels.job }} is serving {{ $labels.query }} revenue data older than 36h"
+          summary: "[WARNING] {{ $labels.job }} is serving {{ $labels.query }} revenue data older than 9 days"
           description: >
             The Dune execution behind {{ $labels.query }} finished
             {{ humanizeDuration $value }} ago. The revenue page shows it with that
-            "data as of" time. Check that the Dune query still has a schedule, that the owning
-            Dune account has credits, and the API logs for "revenue fetch succeeded" (asOf).
+            "data as of" time. Check that the Dune query still has its Monday schedule, that the
+            owning Dune account has credits, and the API logs for "revenue fetch succeeded" (asOf).
 
       # CPU usage above 80% for 5 minutes. Aggregated per (job, instance): a DAO
       # API job can have several replicas behind DNS discovery, each with its
