@@ -24,7 +24,7 @@ import {
 
 /**
  * "Data as of <date> UTC" for the revenue section, plus a "Data delayed"
- * badge when the data is older than 8 days. Hidden until the API reports
+ * badge when the data is older than 9 days. Hidden until the API reports
  * freshness metadata. Shares the cards' queries (React Query dedupes them).
  */
 export const DataFreshness = () => {

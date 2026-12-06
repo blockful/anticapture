@@ -9,7 +9,7 @@ type CacheEntry<T> = {
 /**
  * How long a Dune result is served before it is read again. The queries run
  * every Monday (infra/dune/README.md), so 6 hours keeps the data served at
- * most about 7 days and 6 hours old, under the 8-day "Data delayed"
+ * most about 7 days and 6 hours old, under the 9-day "Data delayed"
  * threshold, while one missed run still crosses it.
  */
 export const REVENUE_CACHE_TTL_MS = 60 * 60 * 1000 * 6;

@@ -168,10 +168,10 @@ describe("toRevenueDataState", () => {
 });
 
 describe("freshness", () => {
-  it("flags data older than 8 days", () => {
+  it("flags data older than 9 days", () => {
     const asOf = new Date(AS_OF);
-    expect(isDataDelayed(asOf, new Date("2026-10-01T00:09:06Z"))).toBe(false);
-    expect(isDataDelayed(asOf, new Date("2026-10-01T00:09:07Z"))).toBe(true);
+    expect(isDataDelayed(asOf, new Date("2026-10-02T00:09:06Z"))).toBe(false);
+    expect(isDataDelayed(asOf, new Date("2026-10-02T00:09:07Z"))).toBe(true);
   });
 
   it("reports the oldest asOf across responses", () => {

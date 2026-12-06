@@ -89,10 +89,10 @@ export function toRenewalCohortCutoff(dataCutoff: Date): Date {
 
 /**
  * The Dune queries run every Monday and the API caches them for 6 hours, so
- * data is normally at most about 7 days and 6 hours old; one missed run
- * crosses this.
+ * data is normally at most about 7 days and 6 hours old. The extra margin
+ * covers a one-off 8-day gap between runs; a missed run (14 days) crosses it.
  */
-export const DATA_DELAYED_AFTER_DAYS = 8;
+export const DATA_DELAYED_AFTER_DAYS = 9;
 
 export function isDataDelayed(asOf: Date, now: Date = new Date()): boolean {
   return now.getTime() - asOf.getTime() > DATA_DELAYED_AFTER_DAYS * 86_400_000;

@@ -6,9 +6,10 @@ Every Dune query the Anticapture API reads lives in one Dune team and is read wi
   Analyst plan, 4,000 credits per month, renewing on the 19th.
 - **API key:** `anticapture-revenue`, created in that team. It is the value of every Dune key variable below.
 - **Engine:** Medium. The plan refuses Large.
-- **Schedules:** set in the Dune UI (the API cannot create them), all weekly on Mondays since 2026-12-06. List:
+- **Schedules:** set in the Dune UI (the API cannot create them), all weekly on Mondays from 2026-12-14. List:
   <https://dune.com/workspace/t/blockful_io/schedules>. The scheduler offers minute, hourly (1 to 12 h), daily and
-  weekly runs only, so there is no "every 2 days".
+  weekly runs only, so there is no "every 2 days". To skip the run of 2026-12-07 they were set to Sundays on 2026-12-06
+  and go back to Mondays before 2026-12-13.
 
 ## Inventory
 
@@ -38,10 +39,10 @@ refused for runs and for result reads, so the revenue page and the Shutter treas
 ## Freshness
 
 With a weekly run and the 6-hour API cache, the revenue page serves data at most about 7 days and 6 hours old. The
-page shows "Data delayed" past 8 days (`DATA_DELAYED_AFTER_DAYS` in `apps/dashboard/features/revenue/utils/meta.ts`)
-and the `RevenueDataStale` alert fires at the same age (`infra/monitoring/alerts.yml`), so one missed run is flagged.
-The treasury chart forward-fills the last Dune value to today and has no age alert: a missed Shutter run only shows as
-a flat line.
+page shows "Data delayed" past 9 days (`DATA_DELAYED_AFTER_DAYS` in `apps/dashboard/features/revenue/utils/meta.ts`)
+and the `RevenueDataStale` alert fires at the same age (`infra/monitoring/alerts.yml`). One missed run (14 days) is
+flagged; a one-off 8-day gap, like 2026-12-06 to 2026-12-14, is not. The treasury chart forward-fills the last Dune
+value to today and has no age alert: a missed Shutter run only shows as a flat line.
 
 ## Notes
 
