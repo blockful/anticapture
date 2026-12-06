@@ -243,26 +243,27 @@ groups:
             the API warn logs for "after {{ $labels.upstream }} failure", and the key and rate
             limits.
 
-      # The revenue rows a DAO API serves were computed upstream more than 72h ago.
+      # The revenue rows a DAO API serves were computed upstream more than 8 days ago.
       # A frozen Dune result is a normal 200 and degrades nothing, so neither
-      # HighErrorRate nor DegradedUpstreamData notices it: the queries are run every
-      # 2 days by .github/workflows/dune-refresh.yaml, so served data is normally at
-      # most about 54h old and one missed run crosses 72h. The gauge only has a
-      # series for a query the process has fetched since it started; a query that
-      # never answered shows up in DegradedUpstreamData instead. 72h = 259200s.
+      # HighErrorRate nor DegradedUpstreamData notices it: the queries are refreshed
+      # on Dune's side and nothing in Anticapture runs them. They run every Monday,
+      # so served data is normally at most about 7d 6h old and one missed run crosses
+      # 8d. The gauge only has a series for a query the process has fetched since it
+      # started; a query that never answered shows up in DegradedUpstreamData
+      # instead. 8d = 691200s.
       - alert: RevenueDataStale
         expr: >
-          max by (job, query) (revenue_data_age_seconds{job=~"anticapture-.*-api"}) > 259200
+          max by (job, query) (revenue_data_age_seconds{job=~"anticapture-.*-api"}) > 691200
         for: 15m
         keep_firing_for: 15m
         labels:
           severity: warning
         annotations:
-          summary: "[WARNING] {{ $labels.job }} is serving {{ $labels.query }} revenue data older than 72h"
+          summary: "[WARNING] {{ $labels.job }} is serving {{ $labels.query }} revenue data older than 8 days"
           description: >
             The Dune execution behind {{ $labels.query }} finished
             {{ humanizeDuration $value }} ago. The revenue page shows it with that
-            "data as of" time. Check the last "Dune refresh" run on GitHub Actions, that the
+            "data as of" time. Check that the Dune query still has its Monday schedule, that the
             owning Dune account has credits, and the API logs for "revenue fetch succeeded" (asOf).
 
       # CPU usage above 80% for 5 minutes. Aggregated per (job, instance): a DAO

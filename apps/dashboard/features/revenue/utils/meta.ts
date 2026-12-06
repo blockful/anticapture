@@ -87,10 +87,15 @@ export function toRenewalCohortCutoff(dataCutoff: Date): Date {
   return new Date(dataCutoff.getTime() - RENEWAL_GRACE_DAYS * 86_400_000);
 }
 
-export const DATA_DELAYED_AFTER_HOURS = 72;
+/**
+ * The Dune queries run every Monday and the API caches them for 6 hours, so
+ * data is normally at most about 7 days and 6 hours old; one missed run
+ * crosses this.
+ */
+export const DATA_DELAYED_AFTER_DAYS = 8;
 
 export function isDataDelayed(asOf: Date, now: Date = new Date()): boolean {
-  return now.getTime() - asOf.getTime() > DATA_DELAYED_AFTER_HOURS * 3_600_000;
+  return now.getTime() - asOf.getTime() > DATA_DELAYED_AFTER_DAYS * 86_400_000;
 }
 
 export type RevenueFreshness = {

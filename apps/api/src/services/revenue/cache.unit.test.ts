@@ -36,10 +36,10 @@ describe("RevenueCache", () => {
     expect(cache.get("k")).toBeNull();
   });
 
-  it("keeps the TTL short enough for a 2-day refresh to stay under 72 hours", () => {
-    const refreshIntervalMs = 48 * 60 * 60 * 1000;
+  it("keeps the TTL short enough for a weekly refresh to stay under 8 days", () => {
+    const refreshIntervalMs = 7 * 24 * 60 * 60 * 1000;
     expect(refreshIntervalMs + REVENUE_CACHE_TTL_MS).toBeLessThan(
-      72 * 60 * 60 * 1000,
+      8 * 24 * 60 * 60 * 1000,
     );
   });
 
