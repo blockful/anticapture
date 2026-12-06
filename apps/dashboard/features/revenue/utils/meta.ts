@@ -87,7 +87,7 @@ export function toRenewalCohortCutoff(dataCutoff: Date): Date {
   return new Date(dataCutoff.getTime() - RENEWAL_GRACE_DAYS * 86_400_000);
 }
 
-export const DATA_DELAYED_AFTER_HOURS = 36;
+export const DATA_DELAYED_AFTER_HOURS = 72;
 
 export function isDataDelayed(asOf: Date, now: Date = new Date()): boolean {
   return now.getTime() - asOf.getTime() > DATA_DELAYED_AFTER_HOURS * 3_600_000;

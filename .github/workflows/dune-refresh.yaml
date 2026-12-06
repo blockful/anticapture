@@ -1,0 +1,52 @@
+name: Dune refresh
+
+# Runs the Dune queries the API reads (infra/dune/README.md). Dune's own
+# scheduler only offers minute, hourly, daily and weekly runs, and these
+# queries refresh every 2 days or twice a month to save Dune credits.
+on:
+  schedule:
+    # ENS revenue set: odd days of the month, so every 2 days (the 31st and
+    # the 1st both run).
+    - cron: "7 17 */2 * *"
+    # Shutter liquid treasury: the 1st and the 15th.
+    - cron: "17 22 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      set:
+        description: Query set to run now
+        type: choice
+        options:
+          - ens-revenue
+          - shutter-treasury
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dune-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Run Dune queries
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: infra/dune
+
+      - name: Run the query set
+        env:
+          DUNE_API_KEY: ${{ secrets.DUNE_API_KEY }}
+          SCHEDULE: ${{ github.event.schedule }}
+          SET: ${{ inputs.set }}
+        run: |
+          if [ -z "$SET" ]; then
+            case "$SCHEDULE" in
+              "7 17 */2 * *") SET=ens-revenue ;;
+              "17 22 1,15 * *") SET=shutter-treasury ;;
+              *) echo "::error::No query set for schedule '$SCHEDULE'"; exit 1 ;;
+            esac
+          fi
+          bash infra/dune/refresh.sh "$SET"

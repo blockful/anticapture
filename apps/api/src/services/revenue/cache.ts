@@ -8,9 +8,9 @@ type CacheEntry<T> = {
 
 /**
  * How long a Dune result is served before it is read again. The queries are
- * refreshed daily, so 6 hours keeps the data served at most about 30 hours
- * old, under the 36-hour "Data delayed" threshold; a 24-hour cache let it
- * reach 48 hours on a normal day.
+ * refreshed every 2 days (.github/workflows/dune-refresh.yaml), so 6 hours
+ * keeps the data served at most about 54 hours old, under the 72-hour "Data
+ * delayed" threshold, while one missed refresh still crosses it.
  */
 export const REVENUE_CACHE_TTL_MS = 60 * 60 * 1000 * 6;
 
