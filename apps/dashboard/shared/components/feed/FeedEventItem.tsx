@@ -231,10 +231,12 @@ export const FeedEventItem = ({
               rel="noopener noreferrer"
               className="text-primary hover:text-link font-medium transition-colors"
             >
-              {voteMetadata.title ||
-                (voteMetadata.proposalId.length > 10
-                  ? `${voteMetadata.proposalId.slice(0, 6)}...${voteMetadata.proposalId.slice(-4)}`
-                  : voteMetadata.proposalId)}
+              {formatProposalTitle({
+                daoId,
+                id: voteMetadata.proposalId,
+                title: voteMetadata.title ?? "",
+                isOffchain: false,
+              })}
             </Link>{" "}
             <a
               href={explorerUrl}
