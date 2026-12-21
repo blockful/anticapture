@@ -1,6 +1,6 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp";
+import { McpSessions } from "./src/mcp-sessions.ts";
 import { createMcpServer } from "./src/create-mcp-server.ts";
 import { configureUpstreamClient } from "./src/configure-upstream-client.ts";
 import { inboundAuthStorage } from "./src/request-context.ts";
@@ -10,7 +10,7 @@ import pino from "pino";
 const port = env.PORT;
 const host = env.HOST;
 
-const sessions = new Map<string, StreamableHTTPServerTransport>();
+const sessions = new McpSessions(createMcpServer);
 let shuttingDown = false;
 
 // This HTTP surface is network-exposed and multi-tenant, but has no inbound
@@ -36,29 +36,11 @@ const log = pino({ name: "anticapture-mcp" });
 // Authful and 503 cache-warm tenants during an Authful restart.
 log.info({ port, host }, "server starting");
 
-async function getOrCreateTransport(
-  requestSessionId: string | undefined,
-): Promise<StreamableHTTPServerTransport | null> {
-  if (requestSessionId) {
-    return sessions.get(requestSessionId) ?? null;
-  }
-
-  const sessionId = randomUUID();
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: () => sessionId,
-  });
-
-  const mcpServer = createMcpServer();
-  await mcpServer.connect(transport);
-
-  transport.onclose = () => {
-    sessions.delete(sessionId);
-    mcpServer.close().catch(() => {});
-  };
-
-  sessions.set(sessionId, transport);
-  return transport;
-}
+const sessionSweep = setInterval(() => {
+  sessions
+    .closeIdle()
+    .catch((err) => log.error({ err }, "session cleanup failed"));
+}, 60_000).unref();
 
 const httpServer = http.createServer(async (req, res) => {
   const reqId = randomUUID().slice(0, 8);
@@ -95,7 +77,7 @@ const httpServer = http.createServer(async (req, res) => {
   const sessionId = req.headers["mcp-session-id"] as string | undefined;
 
   try {
-    const transport = await getOrCreateTransport(sessionId);
+    const transport = await sessions.getOrCreate(sessionId);
     if (!transport) {
       res
         .writeHead(404, { "Content-Type": "application/json" })
@@ -121,17 +103,21 @@ const httpServer = http.createServer(async (req, res) => {
 async function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
+  clearInterval(sessionSweep);
   log.info({ signal, activeSessions: sessions.size }, "shutting down");
 
   httpServer.close(async () => {
     try {
-      await Promise.all([...sessions.values()].map((t) => t.close()));
+      await sessions.closeAll();
     } catch (err) {
       log.error({ err: String(err) });
     }
     log.info("shutdown complete");
     process.exit(0);
   });
+
+  // Let outstanding tool calls finish, but don't wait for open-ended GETs.
+  sessions.closeStreams();
 
   setTimeout(() => {
     log.error("shutdown timeout, forcing exit");
