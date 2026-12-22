@@ -34,6 +34,7 @@ import type { DaoIdEnum } from "@/shared/types/daos";
 import type { EntityType } from "@/shared/types/entities";
 import { cn } from "@/shared/utils/cn";
 import { formatNumberUserReadable } from "@/shared/utils/formatNumberUserReadable";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import { getDaoProposalPath } from "@/shared/utils/whitelabel";
 
 interface FeedEventItemProps {
@@ -285,7 +286,12 @@ export const FeedEventItem = ({
               rel="noopener noreferrer"
               className="text-primary hover:text-link font-medium transition-colors"
             >
-              {proposalMetadata.title}
+              {formatProposalTitle({
+                daoId,
+                id: proposalMetadata.id,
+                title: proposalMetadata.title,
+                isOffchain: false,
+              })}
             </Link>{" "}
             <a
               href={explorerUrl}
@@ -321,7 +327,12 @@ export const FeedEventItem = ({
                 rel="noopener noreferrer"
                 className="text-primary hover:text-link font-medium transition-colors"
               >
-                {proposalExtendedMetadata.title}
+                {formatProposalTitle({
+                  daoId,
+                  id: proposalExtendedMetadata.id,
+                  title: proposalExtendedMetadata.title,
+                  isOffchain: false,
+                })}
               </Link>{" "}
               extended to{" "}
               {formatTime(Number(proposalExtendedMetadata.endTimestamp))}

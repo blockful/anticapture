@@ -13,6 +13,7 @@ import type {
 } from "@/shared/dao-config/types";
 import { useTimeSeriesData } from "@/shared/hooks";
 import type { DaoIdEnum } from "@/shared/types/daos";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import { MetricTypesEnum } from "@/shared/types/enums/metric-type";
 import { TimeInterval } from "@/shared/types/enums/TimeInterval";
 
@@ -209,26 +210,32 @@ export const useChartMetrics = ({
         if (!proposal || !proposal.id) return;
 
         const timestamp = normalizeTimestamp(proposal.timestamp);
+        const title = formatProposalTitle({
+          daoId,
+          id: proposal.id,
+          title: proposal.title || "",
+          isOffchain: false,
+        });
         const proposals = result[timestamp]?.PROPOSALS;
         const exists = Array.isArray(proposals) && proposals.length;
         const count = exists ? proposals.length : 0;
         const existingText = exists ? proposals[0] : null;
         const governanceText = exists
           ? `${existingText} + ${count} ${count > 1 ? "proposals" : "proposal"}`
-          : proposal.title || "";
+          : title;
 
         result[timestamp] = {
           ...result[timestamp],
           date: timestamp,
           PROPOSALS_GOVERNANCE_TEXT: governanceText,
-          PROPOSALS: exists ? [...proposals, proposal.title] : [proposal.title],
+          PROPOSALS: exists ? [...proposals, title] : [title],
           PROPOSALS_GOVERNANCE: count + 1,
         };
       });
     }
 
     return result;
-  }, [appliedMetricsMemo, filteredProposals]);
+  }, [appliedMetricsMemo, filteredProposals, daoId]);
 
   // Combine all datasets
   const datasets = useMemo(() => {

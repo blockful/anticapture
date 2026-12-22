@@ -33,6 +33,7 @@ import { Tooltip } from "@/shared/components/design-system/tooltips/Tooltip";
 import { ArrowUpDown, ArrowState } from "@/shared/components/icons";
 import daoConfig from "@/shared/dao-config";
 import type { DaoIdEnum } from "@/shared/types/daos";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import { cn } from "@/shared/utils/cn";
 import { formatNumberUserReadable } from "@/shared/utils/formatNumberUserReadable";
 import { getDaoProposalPath } from "@/shared/utils/whitelabel";
@@ -104,7 +105,13 @@ export const ProposalsTable = ({
       return {
         proposalId: item.proposal?.id || "",
         proposalName:
-          item.proposal?.title ||
+          (item.proposal?.title &&
+            formatProposalTitle({
+              daoId: daoIdEnum,
+              id: item.proposal.id,
+              title: item.proposal.title,
+              isOffchain: false,
+            })) ||
           normalizeProposalDescription(item.proposal?.description) ||
           "",
         finalResult: finalResult.text,

@@ -14,6 +14,7 @@ import { ProposalSourceBadge } from "@/features/governance/components/proposal-o
 import type { OffchainProposalItem as OffchainProposalData } from "@/features/governance/hooks/useOffchainProposals";
 import type { Proposal } from "@/features/governance/types";
 import { ProposalState, ProposalStatus } from "@/features/governance/types";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import { getTimeText } from "@/features/governance/utils/getTimeText";
 import {
   getOffchainProposalStatusView,
@@ -433,7 +434,14 @@ export const ProposalItem = ({
         />
 
         <div className="flex w-full flex-col items-start justify-between gap-0.5 lg:w-auto">
-          <h3 className="text-primary">{offchainProposal.title}</h3>
+          <h3 className="text-primary" title={offchainProposal.title}>
+            {formatProposalTitle({
+              daoId,
+              id: offchainProposal.id,
+              title: offchainProposal.title,
+              isOffchain: true,
+            })}
+          </h3>
           <div className="font-inter text-secondary flex flex-wrap items-center gap-2 text-[14px] font-normal not-italic leading-[20px]">
             <ProposalSourceBadge source="offchain" />
             <OffchainProposalBadge
@@ -581,8 +589,16 @@ export const ProposalItem = ({
       />
 
       <div className="flex w-full flex-col items-start justify-between gap-0.5 lg:w-auto">
-        <h3 className="text-primary flex flex-wrap items-center gap-1.5">
-          {proposal!.title}
+        <h3
+          className="text-primary flex flex-wrap items-center gap-1.5"
+          title={proposal!.title}
+        >
+          {formatProposalTitle({
+            daoId,
+            id: proposal!.id,
+            title: proposal!.title,
+            isOffchain: false,
+          })}
           <CalldataReviewedBadge
             daoId={daoId}
             proposalId={proposal!.id}

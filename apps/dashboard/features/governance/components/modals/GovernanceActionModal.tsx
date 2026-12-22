@@ -55,6 +55,7 @@ import { SpinIcon } from "@/shared/components/icons/SpinIcon";
 import daoConfigByDaoId from "@/shared/dao-config";
 import { useGaslessEnactment } from "@/shared/hooks/useGaslessRelayer";
 import type { DaoIdEnum } from "@/shared/types/daos";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import { cn } from "@/shared/utils/cn";
 import {
   getRelayerRevertedHash,
@@ -619,7 +620,12 @@ export const GovernanceActionModal = ({
             Proposal name
           </span>
           <span className="text-primary text-sm leading-5">
-            {proposal.title}
+            {formatProposalTitle({
+              daoId,
+              id: proposal.id,
+              title: proposal.title,
+              isOffchain: false,
+            })}
           </span>
         </div>
       </div>

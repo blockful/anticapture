@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ProposalSection } from "@/features/governance/components/proposal-overview/ProposalSection";
 import { buildProposalSeoText } from "@/shared/seo/proposalMetadata";
 import type { DaoIdEnum } from "@/shared/types/daos";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import {
   type OffchainProposalByIdPathParams,
   offchainProposalById,
@@ -25,7 +26,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { description, fullTitle } = buildProposalSeoText({
     daoId,
     isOffchain: true,
-    title: proposal?.title,
+    title: proposal?.title
+      ? formatProposalTitle({
+          daoId,
+          id: proposal.id,
+          title: proposal.title,
+          isOffchain: true,
+        })
+      : undefined,
     descriptionBody: proposal?.body,
   });
 

@@ -48,6 +48,7 @@ import {
 import { useDelegators } from "@/shared/hooks/useDelegators";
 import daoConfigByDaoId from "@/shared/dao-config";
 import { DaoIdEnum } from "@/shared/types/daos";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import { formatNumberUserReadable } from "@/shared/utils/formatNumberUserReadable";
 import {
   isUserRejection,
@@ -444,7 +445,12 @@ export const VotingModal = ({
         <LoadingComponent
           transactionhash={transactionhash}
           proposalId={proposal?.id as string}
-          proposalTitle={proposal?.title as string}
+          proposalTitle={formatProposalTitle({
+            daoId,
+            id: proposal?.id,
+            title: (proposal?.title as string) ?? "",
+            isOffchain: false,
+          })}
           votingPower={votingPower}
           vote={SUPPORT_LABEL[voteDetails.support ?? 2]}
           isGaslessEligible={

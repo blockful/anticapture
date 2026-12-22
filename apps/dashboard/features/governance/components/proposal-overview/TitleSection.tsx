@@ -5,6 +5,7 @@ import type { Address } from "viem";
 import { CalldataReviewedBadge } from "@/features/governance/components/proposal-overview/CalldataReviewedBadge";
 import { ProposalBadge } from "@/features/governance/components/proposal-overview/ProposalBadge";
 import { ProposalSourceBadge } from "@/features/governance/components/proposal-overview/ProposalSourceBadge";
+import { formatProposalTitle } from "@/shared/utils/formatProposalTitle";
 import type {
   ProposalStatus,
   ProposalViewData,
@@ -88,7 +89,14 @@ export const TitleSection = ({
       </div>
 
       <div className="flex w-full flex-col gap-2">
-        <h4 className="text-primary text-xl">{proposal?.title}</h4>
+        <h4 className="text-primary text-xl" title={proposal.title ?? ""}>
+          {formatProposalTitle({
+            daoId: daoIdKey,
+            id: proposal.id,
+            title: proposal.title ?? "",
+            isOffchain,
+          })}
+        </h4>
       </div>
 
       <div className="flex w-full flex-wrap items-center justify-start gap-2">
