@@ -17,14 +17,14 @@ import { Tooltip } from "@/shared/components/design-system/tooltips/Tooltip";
 
 import { formatUtcDateTime } from "@/features/revenue/utils/format";
 import {
-  DATA_DELAYED_AFTER_HOURS,
+  DATA_DELAYED_AFTER_DAYS,
   readRevenueMeta,
   summarizeFreshness,
 } from "@/features/revenue/utils/meta";
 
 /**
  * "Data as of <date> UTC" for the revenue section, plus a "Data delayed"
- * badge when the data is older than 36 hours. Hidden until the API reports
+ * badge when the data is older than 9 days. Hidden until the API reports
  * freshness metadata. Shares the cards' queries (React Query dedupes them).
  */
 export const DataFreshness = () => {
@@ -61,9 +61,9 @@ export const DataFreshness = () => {
           asChild
           tooltipContent={
             <p className="text-secondary text-left text-sm font-normal leading-5">
-              This data is more than {DATA_DELAYED_AFTER_HOURS} hours old.
-              Figures cover activity up to the time above; anything after it is
-              not included yet.
+              This data is more than {DATA_DELAYED_AFTER_DAYS} days old. Figures
+              cover activity up to the time above; anything after it is not
+              included yet.
             </p>
           }
           triggerClassName="cursor-help"
