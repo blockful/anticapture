@@ -15,6 +15,7 @@
     "build": "tsup",
     "clean": "rm -rf node_modules dist generated *.tsbuildinfo",
     "lint": "eslint .",
+    "test": "tsx --test src/*.test.ts",
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build"
   },
