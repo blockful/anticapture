@@ -1,4 +1,4 @@
 ---
 ---
 
-Preview dashboard-only PRs against the shared dev services so they get a Vercel preview with data again.
+Check and preview every PR against the shared dev services instead of a Railway stack per PR.
