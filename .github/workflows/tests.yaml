@@ -51,28 +51,22 @@ jobs:
           echo "trusted=${trusted}" >> "${GITHUB_OUTPUT}"
           echo "PR author '${PR_AUTHOR}' (association=${AUTHOR_ASSOCIATION}) trusted=${trusted}."
 
-      - name: Compute branch-scoped preview service URLs
+      # Every PR is checked and previewed against the shared dev services; PRs get
+      # no Railway stack of their own. Those stacks cost ~50 services per PR and
+      # could not serve data anyway: they run no indexers, and their DAO APIs
+      # lost access to dev's databases when the public TCP proxies went away.
+      #
+      # So a change to an API, gateful or the relayer is NOT live here: codegen,
+      # typecheck and the preview all see the contract dev serves today. A
+      # dashboard change that needs a new endpoint has to land after it.
+      - name: Resolve preview service URLs
         id: vercel-env
         shell: bash
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          IS_TRUSTED: ${{ steps.trust.outputs.trusted }}
         run: |
           set -euo pipefail
 
-          # Trusted PRs get their own ephemeral Railway preview; untrusted PRs
-          # (no Vercel/Railway preview is provisioned for them) fall back to the
-          # shared dev services so the downstream wait/typecheck/test jobs have
-          # a live target instead of a preview host that never comes up.
-          if [ "${IS_TRUSTED}" = "true" ]; then
-            gateful_url="https://gateful-anticapture-pr-${PR_NUMBER}.up.railway.app"
-            user_api_url="https://user-api-anticapture-pr-${PR_NUMBER}.up.railway.app"
-          else
-            gateful_url="https://dev-gateful.up.railway.app"
-            user_api_url="https://user-api-dev-9002.up.railway.app"
-          fi
-          echo "gateful_url=${gateful_url}" >> "${GITHUB_OUTPUT}"
-          echo "user_api_url=${user_api_url}" >> "${GITHUB_OUTPUT}"
+          echo "gateful_url=https://dev-gateful.up.railway.app" >> "${GITHUB_OUTPUT}"
+          echo "user_api_url=https://user-api-dev-9002.up.railway.app" >> "${GITHUB_OUTPUT}"
 
       - name: Upsert branch-scoped service URLs into Vercel
         id: vercel-upsert
@@ -126,52 +120,23 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          # Full history: the per-upstream commits resolved below can be many
-          # releases back, and a shallow clone would resolve to nothing.
-          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      # Same reasoning as deploy.yaml: gateful merges its upstreams' OpenAPI
-      # into /docs/json live, so a preview whose gateful is up but whose
-      # relayer (or DAO API, or address enrichment) is still deploying serves
-      # an inconsistent spec, and the preview's codegen bakes it in.
-      - name: Resolve the commits each upstream should be serving
-        id: upstreams
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # Reject lists ("still the previous release"), see deploy.yaml.
-          # ponytail: 200-push window, same ceiling as there.
-          older() {
-            git rev-list --first-parent -n 201 "$1" | tail -n +2 | paste -sd, -
-          }
-          last() { git log --first-parent -1 --format=%H "${HEAD_SHA}" -- "$@"; }
-          shas=$(jq -cn \
-            --arg dao "$(older "$(last apps/api infra/api)")" \
-            --arg relayer "$(older "$(last apps/relayer infra/relayer)")" \
-            --arg enrichment "$(older "$(last apps/address-enrichment infra/address-enrichment)")" \
-            '{"dao-api": ($dao | split(",")),
-              "relayer": ($relayer | split(",")),
-              "address-enrichment": ($enrichment | split(","))}')
-          echo "shas=${shas}" >> "$GITHUB_OUTPUT"
-
       - name: Wait for preview gateful to be ready
         run: node scripts/wait-for-gateful.mjs
         env:
           ANTICAPTURE_API_URL: ${{ needs.configure-vercel-preview.outputs.gateful_url }}
-          # Trusted PRs target their own preview, so wait for the exact PR commit.
-          # Untrusted PRs target shared dev Gateful (which serves a different
-          # commit), so only assert reachability — leave the SHA unset. The
-          # upstream check rides along with it: the script skips it entirely
-          # when there is no expected gateful commit.
-          EXPECTED_GATEFUL_SHA: ${{ needs.configure-vercel-preview.outputs.trusted == 'true' && github.event.pull_request.head.sha || '' }}
-          STALE_UPSTREAM_SHAS: ${{ needs.configure-vercel-preview.outputs.trusted == 'true' && steps.upstreams.outputs.shas || '' }}
+          # Dev gateful serves a different commit than this PR, so only assert
+          # reachability: no EXPECTED_GATEFUL_SHA, which also makes the script
+          # skip its per-upstream commit check.
+          #
+          # Same operator list deploy.yaml and release.yaml honour: a DAO that is
+          # re-indexing on dev must not block every PR's preview.
+          GATEFUL_TOLERATED_DOWN_UPSTREAMS: ${{ vars.GATEFUL_TOLERATED_DOWN_UPSTREAMS }}
 
   deploy-vercel-preview:
     name: Deploy Vercel preview
@@ -211,6 +176,8 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           GATEFUL_URL: ${{ needs.configure-vercel-preview.outputs.gateful_url }}
           USER_API_URL: ${{ needs.configure-vercel-preview.outputs.user_api_url }}
+          # Dev-issued gateful token, the one dashboard-e2e already uses.
+          DEV_GATEFUL_TOKEN: ${{ secrets.E2E_BLOCKFUL_API_TOKEN }}
           # Git metadata so Vercel attributes the deploy to the PR author (avatar +
           # "Created by"); a bare `vercel deploy` shows "No attribution data available".
           GIT_SHA: ${{ github.event.pull_request.head.sha }}
@@ -233,11 +200,32 @@ jobs:
         # `vercel deploy` prints the deployment URL to stdout; capture it so the
         # step below can surface it on the PR (the CLI deploy path doesn't get
         # Vercel's native Git-integration check/comment).
+        #
+        # The preview also gets a dev-issued BLOCKFUL_API_TOKEN at runtime: the
+        # /api/gateful proxy injects it on every request, and the project's
+        # preview value is not guaranteed to be valid on dev. A 401 there renders
+        # the preview without data.
         run: |
+          set -euo pipefail
+
+          token_env=()
+          if [ -n "${DEV_GATEFUL_TOKEN:-}" ]; then
+            token_env=(--env BLOCKFUL_API_TOKEN="${DEV_GATEFUL_TOKEN}")
+            code=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+              --header "Authorization: Bearer ${DEV_GATEFUL_TOKEN}" \
+              "${GATEFUL_URL}/ens/proposals?limit=1&skip=0" || echo "000")
+            if [ "${code}" != "200" ]; then
+              echo "::warning::The dev gateful token got HTTP ${code} from ${GATEFUL_URL}; the preview will deploy but may show no data. Update it with: gh secret set E2E_BLOCKFUL_API_TOKEN"
+            fi
+          else
+            echo "::warning::E2E_BLOCKFUL_API_TOKEN is unavailable; the preview keeps the project's BLOCKFUL_API_TOKEN, which dev gateful may reject."
+          fi
+
           url=$(npx --yes vercel@latest deploy --yes --token="${VERCEL_TOKEN}" \
             --build-env ANTICAPTURE_API_URL="${GATEFUL_URL}" \
             --env ANTICAPTURE_API_URL="${GATEFUL_URL}" \
             --env USER_API_URL="${USER_API_URL}" \
+            "${token_env[@]}" \
             --meta githubCommitSha="${GIT_SHA}" \
             --meta githubCommitRef="${GIT_REF}" \
             --meta githubCommitMessage="${GIT_MSG}" \
@@ -522,21 +510,10 @@ jobs:
         run: pnpm dashboard test:e2e
         env:
           CI: "true"
-          # Shared dev services, NOT the PR's own preview stack: previews run
-          # their own authful, so the dev-issued e2e token gets 401s there.
+          # Shared dev services, for the SDK codegen in `test:e2e`'s build as well
+          # as at runtime. A hook for an endpoint this PR adds is not generated
+          # until the endpoint is on dev.
           ANTICAPTURE_API_URL: https://dev-gateful.up.railway.app
-          # …but `test:e2e` builds the dashboard, which regenerates
-          # @anticapture/client from the spec. Reading it off dev would omit
-          # any hook this PR adds and break the build before E2E starts, so
-          # point codegen (and only codegen) at the PR's preview gateful —
-          # resolveGatefulOpenApiSpecUrl prefers this over ANTICAPTURE_API_URL.
-          #
-          # ponytail: codegen and runtime therefore sit on different contracts
-          # — a PR that adds an endpoint and immediately exercises it in a spec
-          # 404s against dev. Closing that needs a preview-issued token (the
-          # preview authful seeds its own from SEED_TOKEN_PLAINTEXT); wire one
-          # into a repo secret and point both at the preview stack if it bites.
-          RAILWAY_ENVIRONMENT_NAME: anticapture-pr-${{ github.event.pull_request.number }}
           # The /api/user auth/session proxy throws on boot without this, and
           # the resulting same-origin 500s trip the suite's 5xx watcher.
           USER_API_URL: https://user-api-dev-9002.up.railway.app

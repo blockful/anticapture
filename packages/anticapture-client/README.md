@@ -196,7 +196,7 @@ The SDK and client docs resolve the Gateful OpenAPI source through the shared
 spec resolver. Codegen always uses the injected live Gateful URL: `${ANTICAPTURE_API_URL}/docs/json`
 
 Preview and production environments must inject `ANTICAPTURE_API_URL`
-directly. CI sets a branch-scoped Vercel preview variable from the PR number;
+directly. CI points every PR's Vercel preview at the shared dev Gateful.
 
 Codegen runs `scripts/wait-for-gateful.mjs` before Kubb. In CI and Vercel,
 `EXPECTED_GATEFUL_SHA` / `VERCEL_GIT_COMMIT_SHA` makes readiness require
