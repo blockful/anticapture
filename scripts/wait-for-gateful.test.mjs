@@ -43,6 +43,16 @@ test("resolveExpectedGatefulSha prefers explicit expected SHA", () => {
   );
 });
 
+test("resolveExpectedGatefulSha skips commit check for reachability-only", () => {
+  assert.equal(
+    resolveExpectedGatefulSha({
+      GATEFUL_WAIT_REACHABILITY_ONLY: "1",
+      VERCEL_GIT_COMMIT_SHA: "vercel-sha",
+    }),
+    undefined,
+  );
+});
+
 test("isGatefulReady requires the matching commit when expected", () => {
   assert.equal(isGatefulReady({ status: 200, body: {} }, undefined), true);
   assert.equal(

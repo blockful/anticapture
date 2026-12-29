@@ -79,6 +79,7 @@ jobs:
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
           GATEFUL_URL: ${{ steps.vercel-env.outputs.gateful_url }}
           USER_API_URL: ${{ steps.vercel-env.outputs.user_api_url }}
+          GATEFUL_TOLERATED_DOWN_UPSTREAMS: ${{ vars.GATEFUL_TOLERATED_DOWN_UPSTREAMS }}
         run: |
           set -euo pipefail
 
@@ -109,6 +110,11 @@ jobs:
           # USER_API_URL feeds the auth/session proxy (/api/user).
           upsert "ANTICAPTURE_API_URL" "${GATEFUL_URL}"
           upsert "USER_API_URL" "${USER_API_URL}"
+          # Shared dev gateful serves a different commit than this PR; match the
+          # CI wait job so the remote build's wait-for-gateful does not require
+          # VERCEL_GIT_COMMIT_SHA.
+          upsert "GATEFUL_WAIT_REACHABILITY_ONLY" "1"
+          upsert "GATEFUL_TOLERATED_DOWN_UPSTREAMS" "${GATEFUL_TOLERATED_DOWN_UPSTREAMS}"
           echo "configured=true" >> "${GITHUB_OUTPUT}"
 
   wait-for-gateful:
@@ -223,6 +229,8 @@ jobs:
 
           url=$(npx --yes vercel@latest deploy --yes --token="${VERCEL_TOKEN}" \
             --build-env ANTICAPTURE_API_URL="${GATEFUL_URL}" \
+            --build-env GATEFUL_WAIT_REACHABILITY_ONLY=1 \
+            --build-env GATEFUL_TOLERATED_DOWN_UPSTREAMS="${{ vars.GATEFUL_TOLERATED_DOWN_UPSTREAMS }}" \
             --env ANTICAPTURE_API_URL="${GATEFUL_URL}" \
             --env USER_API_URL="${USER_API_URL}" \
             "${token_env[@]}" \

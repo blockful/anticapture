@@ -26,9 +26,16 @@ export const resolveGatefulBaseUrl = (env = process.env) => {
   return /^https?:\/\//i.test(base) ? base : `https://${base}`;
 };
 
-export const resolveExpectedGatefulSha = (env = process.env) =>
-  readNonEmptyValue(env.EXPECTED_GATEFUL_SHA) ??
-  readNonEmptyValue(env.VERCEL_GIT_COMMIT_SHA);
+export const resolveExpectedGatefulSha = (env = process.env) => {
+  if (readNonEmptyValue(env.GATEFUL_WAIT_REACHABILITY_ONLY) === "1") {
+    return undefined;
+  }
+
+  return (
+    readNonEmptyValue(env.EXPECTED_GATEFUL_SHA) ??
+    readNonEmptyValue(env.VERCEL_GIT_COMMIT_SHA)
+  );
+};
 
 const parsePositiveInteger = (value, fallback) => {
   const parsed = Number.parseInt(value ?? "", 10);
